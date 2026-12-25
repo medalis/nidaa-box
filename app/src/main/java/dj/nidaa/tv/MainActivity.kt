@@ -849,6 +849,8 @@ class MainActivity : Activity() {
                         okLongPressFired = false
                         return true
                     }
+                    // Nidaa Box : certaines box ne transmettent pas OK à la page ; on valide aussi le réglage de l'heure d'ici.
+                    try { webView?.evaluateJavascript("window.__nidaaOkNative&&window.__nidaaOkNative()", null) } catch (e: Throwable) { }
                 }
             }
         }
