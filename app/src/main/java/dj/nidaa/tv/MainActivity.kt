@@ -107,6 +107,58 @@ class MainActivity : Activity() {
         registerUsbReceiver()
         loadScreen()
         handler.postDelayed({ checkWebViewVersion() }, 4000)
+        handler.postDelayed({ runDiagnostic() }, 15000)
+    }
+
+    private fun webViewVersionName(): String {
+        return try {
+            if (Build.VERSION.SDK_INT >= 26) WebView.getCurrentWebViewPackage()?.let { it.packageName + " " + it.versionName } ?: "inconnu"
+            else {
+                var v = "inconnu"
+                for (pkg in listOf("com.google.android.webview", "com.android.webview", "com.android.chrome")) {
+                    try { v = pkg + " " + packageManager.getPackageInfo(pkg, 0).versionName; break } catch (e: Exception) { }
+                }
+                v
+            }
+        } catch (e: Exception) { "inconnu" }
+    }
+
+    /** 15 s après l'ouverture : si l'écran est resté vide, on essaie le rendu simple, puis on affiche un diagnostic à photographier. */
+    private fun runDiagnostic() {
+        val v = webView ?: return
+        val js = "(function(){try{var r=document.getElementById('root');var ok=r&&r.children.length>0&&(document.body.innerText||'').length>20;return (ok?'OK':'VIDE')+' | '+((window.__errs||[]).slice(0,3).join(' ; ')||'aucune erreur')+' | '+navigator.userAgent}catch(e){return 'VIDE | '+e}})()"
+        try {
+            v.evaluateJavascript(js) { res ->
+                val r = (res ?: "").trim('"')
+                if (r.startsWith("OK")) return@evaluateJavascript
+                val prefs = getSharedPreferences("nidaa_box", MODE_PRIVATE)
+                if (!prefs.getBoolean("soft", false)) {
+                    prefs.edit().putBoolean("soft", true).apply()
+                    destroyWebView()
+                    loadScreen()
+                    handler.postDelayed({ runDiagnostic() }, 15000)
+                } else {
+                    showDiagnostic(r)
+                }
+            }
+        } catch (e: Throwable) { showDiagnostic("VIDE | " + e) }
+    }
+
+    private fun showDiagnostic(r: String) {
+        try {
+            val root = findViewById<FrameLayout>(R.id.root)
+            val t = TextView(this)
+            t.setTextColor(Color.WHITE)
+            t.setBackgroundColor(Color.parseColor("#E6070b16"))
+            t.textSize = 18f
+            t.setPadding(48, 36, 48, 36)
+            t.text = "Nidaa Box — diagnostic (photographiez cet écran)\n\n" +
+                "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ") · " + Build.MANUFACTURER + " " + Build.MODEL + "\n" +
+                "Moteur web : " + webViewVersionName() + "\n" +
+                "App : " + BuildConfig.VERSION_NAME + " · rendu simple essayé\n\n" +
+                r.replace("\\n", " ").take(900)
+            root.addView(t, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        } catch (e: Throwable) { }
     }
 
     /** Box anciennes : l'écran demande un moteur web (Android System WebView) version 61 ou plus. */
@@ -179,7 +231,8 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT,
         )
         view.setBackgroundColor(Color.parseColor("#070b16"))
-        view.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        // Nidaa Box : rendu « simple » (logiciel) si le rendu matériel a laissé un écran vide (box à GPU faible)
+        if (getSharedPreferences("nidaa_box", MODE_PRIVATE).getBoolean("soft", false)) view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
         view.isVerticalScrollBarEnabled = false
         view.isHorizontalScrollBarEnabled = false
         view.overScrollMode = View.OVER_SCROLL_NEVER
