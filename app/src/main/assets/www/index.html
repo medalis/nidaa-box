@@ -25,9 +25,9 @@ if(!String.prototype.replaceAll)String.prototype.replaceAll=function(a,b){return
 /* Nidaa — horloge fiable sans internet : heure du serveur dès qu'une réponse arrive, réglage manuel sinon */
 (function(){var L=localStorage,K='nidaa.clk',G='nidaa.lastGood',S='nidaa.lastSync';
 var C=window.__NCLK={m:null,src:null};
-/* l'heure de la TV fait foi ; le réglage manuel ne sert que si l'horloge de la TV est manifestement fausse (remise à zéro après coupure) */
+/* Nidaa Box : les horloges des box sont peu fiables, le réglage fait à la télécommande est gardé (même après redémarrage) */
 var SUS=function(t){return new Date(t).getFullYear()<2025||t<(+L.getItem(G)||0)-6*36e5};
-try{var s=JSON.parse(L.getItem(K)||'null');if(s&&typeof s.m==='number'){if(SUS(Date.now())&&Date.now()>=s.sys-6e4){C.m=s.m;C.src='manual'}else{L.removeItem(K)}}}catch(e){}
+try{var s=JSON.parse(L.getItem(K)||'null');if(s&&typeof s.m==='number'){if(Date.now()>=s.sys-6e4){C.m=s.m;C.src='manual'}else{L.removeItem(K)}}}catch(e){}
 C.now=function(){return Date.now()+(C.m||0)};
 C.set=function(t,src){var m=t-Date.now();C.m=Math.abs(m)<2e4?null:m;C.src=src;try{if(C.m==null)L.removeItem(K);else L.setItem(K,JSON.stringify({m:C.m,sys:Date.now()}));var g=+L.getItem(G)||0;if(t>g||src==='manual')L.setItem(G,String(t));if(src==='server')L.setItem(S,String(t))}catch(e){}};
 C.lastGood=function(){return +L.getItem(G)||0};C.lastSync=function(){return +L.getItem(S)||0};
