@@ -144,6 +144,14 @@ class MainActivity : Activity() {
         } catch (e: Throwable) { showDiagnostic("VIDE | " + e) }
     }
 
+    /** Le moteur réellement utilisé est dans l'user-agent (« Chrome/NN ») ; sous 61, l'écran ne peut pas s'afficher. */
+    private fun conseilMoteur(r: String): String {
+        val m = Regex("Chrome/(\\d+)").find(r) ?: return ""
+        val v = m.groupValues[1].toIntOrNull() ?: return ""
+        if (v >= 61) return ""
+        return "\n\nLe moteur web réellement utilisé est trop ancien (Chrome " + v + ").\nSolution : Paramètres › Applications › Chrome › Désactiver (ou Options pour les développeurs › Implémentation WebView › Android System WebView), puis relancez Nidaa Box."
+    }
+
     private fun showDiagnostic(r: String) {
         try {
             val root = findViewById<FrameLayout>(R.id.root)
@@ -156,7 +164,7 @@ class MainActivity : Activity() {
                 "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ") · " + Build.MANUFACTURER + " " + Build.MODEL + "\n" +
                 "Moteur web : " + webViewVersionName() + "\n" +
                 "App : " + BuildConfig.VERSION_NAME + " · rendu simple essayé\n\n" +
-                r.replace("\\n", " ").take(900)
+                r.replace("\\n", " ").take(900) + conseilMoteur(r)
             root.addView(t, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         } catch (e: Throwable) { }
     }
