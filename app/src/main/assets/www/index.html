@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#070b16" />
+    <meta name="description" content="Nidaa — écran de salle de prière : horaires réels de la mosquée, annonces et rappels." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/amiri-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/outfit-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <title>Nidaa — Écran</title>
+<script>
+/* Compatibilité des box Android anciennes (WebView < 80) : petites fonctions manquantes */
+(function(g){if(typeof globalThis==='undefined')g.globalThis=g;
+if(!Object.fromEntries)Object.fromEntries=function(it){var o={};Array.from(it).forEach(function(p){o[p[0]]=p[1]});return o};
+if(!Promise.allSettled)Promise.allSettled=function(a){return Promise.all(Array.from(a).map(function(p){return Promise.resolve(p).then(function(v){return{status:'fulfilled',value:v}},function(e){return{status:'rejected',reason:e}})}))};
+if(!g.queueMicrotask)g.queueMicrotask=function(f){Promise.resolve().then(f)};
+if(!String.prototype.replaceAll)String.prototype.replaceAll=function(a,b){return this.split(a).join(b)};
+})(window);
+</script>
+<script>
+/* Nidaa — horloge fiable sans internet : heure du serveur dès qu'une réponse arrive, réglage manuel sinon */
+(function(){var L=localStorage,K='nidaa.clk',G='nidaa.lastGood',S='nidaa.lastSync';
+var C=window.__NCLK={m:null,src:null};
+/* l'heure de la TV fait foi ; le réglage manuel ne sert que si l'horloge de la TV est manifestement fausse (remise à zéro après coupure) */
+var SUS=function(t){return new Date(t).getFullYear()<2025||t<(+L.getItem(G)||0)-6*36e5};
+try{var s=JSON.parse(L.getItem(K)||'null');if(s&&typeof s.m==='number'){if(SUS(Date.now())&&Date.now()>=s.sys-6e4){C.m=s.m;C.src='manual'}else{L.removeItem(K)}}}catch(e){}
+C.now=function(){return Date.now()+(C.m||0)};
+C.set=function(t,src){var m=t-Date.now();C.m=Math.abs(m)<2e4?null:m;C.src=src;try{if(C.m==null)L.removeItem(K);else L.setItem(K,JSON.stringify({m:C.m,sys:Date.now()}));var g=+L.getItem(G)||0;if(t>g||src==='manual')L.setItem(G,String(t));if(src==='server')L.setItem(S,String(t))}catch(e){}};
+C.lastGood=function(){return +L.getItem(G)||0};C.lastSync=function(){return +L.getItem(S)||0};
+C.suspect=function(){return SUS(C.now())};
+function sync(){var c=window.NIDAA_CONFIG;if(!c||!c.supabaseUrl||!F)return;var t0=Date.now();F(c.supabaseUrl+'/rest/v1/rpc/server_time',{method:'POST',headers:{apikey:c.supabaseAnonKey,Authorization:'Bearer '+c.supabaseAnonKey,'Content-Type':'application/json'},body:'{}'}).then(function(r){return r.ok?r.json():null}).then(function(v){var d=Date.parse(v);if(d){var t1=Date.now();C.set(d+(t1-t0)/2,'server')}}).catch(function(){})}
+window.addEventListener('load',function(){sync();setInterval(sync,6e5)});window.addEventListener('online',function(){setTimeout(sync,3000)});
+var F=window.fetch;if(F)window.fetch=function(){return F.apply(this,arguments).then(function(r){try{var u=String(r.url||'');if(r.ok&&/supabase\.co/.test(u)){var d=Date.parse(r.headers.get('date')||'');if(d)C.set(d,'server')}}catch(e){}return r})};
+})();
+</script>
+    <script type="module" crossorigin src="/assets/index-n5559bab1.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-n040ccb1b.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- Configuration d'exécution (URL + clé anon Supabase) : fichier modifiable à la main sur Netlify, chargé AVANT l'application. -->
+    <script src="/config.js"></script><script src="/autonome.js"></script>
+  </body>
+</html>
