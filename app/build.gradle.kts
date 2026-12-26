@@ -23,8 +23,8 @@ android {
         applicationId = "dj.nidaa.tv.box"
         minSdk = 23
         targetSdk = 29 // autonome : lecture directe des clés USB (stockage « hérité »), appli installée à la main
-        versionCode = 5
-        versionName = "1.0.4-box"
+        versionCode = 6
+        versionName = "1.0.5-box"
         buildConfigField("String", "SCREEN_URL", "\"${nidaaScreenUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
     }
 

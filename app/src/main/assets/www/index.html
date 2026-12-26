@@ -11,6 +11,15 @@
     <title>Nidaa — Écran</title>
 <script>window.__errs=[];window.addEventListener('error',function(e){try{__errs.push((e.message||'erreur')+' @'+String(e.filename||'').split('/').pop()+':'+(e.lineno||0))}catch(x){}},true);window.addEventListener('unhandledrejection',function(e){try{__errs.push('promesse: '+String(e.reason&&e.reason.message||e.reason))}catch(x){}});</script>
 <script>
+/* Box anciennes : « hourCycle: h23 » ignoré par les moteurs < Chrome 73 → heures en 12 h (22 h affiché 10). On le remplace par hour12:false. */
+(function(){try{var D=Intl.DateTimeFormat;var probe=new D('en-US',{hour:'numeric',hourCycle:'h23',timeZone:'UTC'}).format(new Date(Date.UTC(2020,0,1,22)));if(/22/.test(probe)&&!window.__forceHC)return;
+var fix=function(v){return String(v).replace(/(^|\D)24(?=:|\D|$)/,'$100')};
+var W=function(l,o){if(o&&(o.hourCycle==='h23'||o.hourCycle==='h24')){o=Object.assign({},o);delete o.hourCycle;o.hour12=false}var f=new D(l,o),fp=f.formatToParts?f.formatToParts.bind(f):null,ff=f.format.bind(f);
+try{Object.defineProperty(f,'format',{value:function(d){return fix(ff(d))}})}catch(e){}
+if(fp)f.formatToParts=function(d){return fp(d).map(function(p){return p.type==='hour'&&p.value==='24'?{type:'hour',value:'00'}:p.type==='dayPeriod'?{type:'literal',value:''}:p})};return f};
+W.prototype=D.prototype;W.supportedLocalesOf=D.supportedLocalesOf;Intl.DateTimeFormat=W}catch(e){}})();
+</script>
+<script>
 /* Compatibilité des box Android anciennes (WebView < 80) : petites fonctions manquantes */
 (function(g){if(typeof globalThis==='undefined')g.globalThis=g;
 if(!Object.fromEntries)Object.fromEntries=function(it){var o={};Array.from(it).forEach(function(p){o[p[0]]=p[1]});return o};
